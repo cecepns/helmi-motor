@@ -64,7 +64,7 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-bold text-slate-900">Dashboard Keuangan</h1>
           <p className="text-sm text-slate-500 mt-0.5">
             {isGlobalRole
-              ? 'Pemantauan terpusat & terpisah untuk seluruh cabang Helmi Motor'
+              ? 'Pemantauan terpusat & terpisah untuk seluruh cabang Helmi Hendra Motor'
               : `Ringkasan saldo & arus kas Cabang ${user?.branch_name}`}
           </p>
         </div>

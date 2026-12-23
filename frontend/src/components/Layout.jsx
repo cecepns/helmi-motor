@@ -20,7 +20,6 @@ import {
   ChevronRight,
   ChevronDown,
   UserCog,
-  Wrench,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { API_ENDPOINTS } from '@/utils/endpoints';
@@ -116,12 +115,14 @@ export default function Layout() {
         {/* Brand Header */}
         <div className="h-16 px-4 flex items-center justify-between border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center shrink-0 text-white shadow-sm">
-              <Wrench className="w-5 h-5" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="Helmi Hendra Motor"
+              className="w-9 h-9 object-contain shrink-0"
+            />
             {!collapsed && (
               <div className="truncate">
-                <h1 className="text-sm font-bold text-white tracking-wide">HELMI MOTOR</h1>
+                <h1 className="text-xs font-bold text-white tracking-wide truncate">HELMI HENDRA MOTOR</h1>
                 <p className="text-[11px] text-slate-400 truncate">Financial System</p>
               </div>
             )}

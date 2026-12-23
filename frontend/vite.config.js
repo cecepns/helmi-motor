@@ -8,20 +8,20 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['logo.png'],
       manifest: {
-        name: 'Helmi Motor Financial System',
-        short_name: 'HMFS',
-        description: 'Sistem Manajemen Keuangan Bengkel Helmi Motor (5 Cabang)',
+        name: 'Helmi Hendra Motor Financial System',
+        short_name: 'HHM',
+        description: 'Sistem Manajemen Keuangan Bengkel Helmi Hendra Motor',
         theme_color: '#0f172a',
         background_color: '#f8fafc',
         display: 'standalone',
         start_url: '/',
         icons: [
           {
-            src: 'favicon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
+            src: 'logo.png',
+            sizes: '256x256',
+            type: 'image/png',
             purpose: 'any maskable',
           },
         ],

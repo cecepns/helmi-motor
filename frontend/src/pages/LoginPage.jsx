@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Wrench, Lock, User, LogIn } from 'lucide-react';
+import { Lock, User, LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { getErrorMessage } from '@/utils/request';
 
@@ -43,10 +43,12 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-brand-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
         <div className="bg-slate-900 px-6 py-7 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center mx-auto mb-3 shadow-lg">
-            <Wrench className="w-6 h-6" />
-          </div>
-          <h1 className="text-xl font-bold text-white tracking-wide">HELMI MOTOR</h1>
+          <img
+            src="/logo.png"
+            alt="Logo Helmi Hendra Motor"
+            className="w-20 h-20 object-contain mx-auto mb-3 drop-shadow-lg"
+          />
+          <h1 className="text-xl font-bold text-white tracking-wide">HELMI HENDRA MOTOR</h1>
           <p className="text-xs text-slate-400 mt-1">Financial Management System</p>
         </div>
 

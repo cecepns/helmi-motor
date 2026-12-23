@@ -288,7 +288,7 @@ export default function SupplierPaymentsPage() {
       <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900">
         <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
         <span>
-          Sesuai kebijakan Helmi Motor, pembayaran pembelian sparepart ke supplier (<strong>K01</strong>) hanya dilakukan oleh{' '}
+          Sesuai kebijakan Helmi Hendra Motor, pembayaran pembelian sparepart ke supplier (<strong>K01</strong>) hanya dilakukan oleh{' '}
           <strong>Kantor Pusat</strong> berdasarkan <strong>instruksi Owner</strong>. Saat dibayar, sistem otomatis memotong saldo{' '}
           <strong>Kas Sparepart</strong> cabang yang dipilih.
         </span>
