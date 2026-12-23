@@ -155,67 +155,67 @@ export default function DashboardPage() {
       )}
 
       {/* Top Consolidated 3 Rekening + Arus Kas Periode */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Kas Sparepart</span>
-            <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+            <div className="p-2 rounded-xl bg-blue-50 text-blue-600 shrink-0">
               <Wallet className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-xl font-bold text-blue-900 mt-3">
+          <p className="text-lg xl:text-xl font-bold text-blue-900 mt-3 tabular-nums whitespace-nowrap">
             {loading ? '...' : formatRupiah(totals.sparepart_balance)}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">Saldo cabang (M01 - K01)</p>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Kas Laba</span>
-            <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
+            <div className="p-2 rounded-xl bg-amber-50 text-amber-600 shrink-0">
               <Wallet className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-xl font-bold text-amber-900 mt-3">
+          <p className="text-lg xl:text-xl font-bold text-amber-900 mt-3 tabular-nums whitespace-nowrap">
             {loading ? '...' : formatRupiah(totals.laba_balance)}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">Saldo cabang (M02 Laba Sparepart)</p>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Kas Jasa</span>
-            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600 shrink-0">
               <Wallet className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-xl font-bold text-indigo-900 mt-3">
+          <p className="text-lg xl:text-xl font-bold text-indigo-900 mt-3 tabular-nums whitespace-nowrap">
             {loading ? '...' : formatRupiah(totals.jasa_balance)}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">Saldo cabang (M03-M05 - K02)</p>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Uang Masuk</span>
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-xl font-bold text-emerald-600 mt-3">
+          <p className="text-lg xl:text-xl font-bold text-emerald-600 mt-3 tabular-nums whitespace-nowrap">
             {loading ? '...' : formatRupiah(totals.period_in)}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">Total M01 - M05 periode ini</p>
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Uang Keluar</span>
-            <div className="p-2 rounded-xl bg-rose-50 text-rose-600">
+            <div className="p-2 rounded-xl bg-rose-50 text-rose-600 shrink-0">
               <TrendingDown className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-xl font-bold text-rose-600 mt-3">
+          <p className="text-lg xl:text-xl font-bold text-rose-600 mt-3 tabular-nums whitespace-nowrap">
             {loading ? '...' : formatRupiah(totals.period_out)}
           </p>
           <p className="text-[11px] text-slate-500 mt-1">Total K01 & K02 periode ini</p>
@@ -323,38 +323,47 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 my-4">
-                <div className="p-2.5 rounded-xl bg-blue-50/70 border border-blue-100">
-                  <p className="text-[10px] font-medium text-blue-700">Kas Sparepart</p>
-                  <p className="text-xs font-bold text-blue-950 mt-0.5">{formatRupiah(b.sparepart_balance)}</p>
+              <div className="space-y-2 my-4">
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-blue-50/70 border border-blue-100">
+                  <span className="text-xs font-medium text-blue-700">Kas Sparepart</span>
+                  <span className="text-sm font-bold text-blue-950 tabular-nums whitespace-nowrap">
+                    {formatRupiah(b.sparepart_balance)}
+                  </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-100">
-                  <p className="text-[10px] font-medium text-amber-700">Kas Laba</p>
-                  <p className="text-xs font-bold text-amber-950 mt-0.5">{formatRupiah(b.laba_balance)}</p>
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50/70 border border-amber-100">
+                  <span className="text-xs font-medium text-amber-700">Kas Laba</span>
+                  <span className="text-sm font-bold text-amber-950 tabular-nums whitespace-nowrap">
+                    {formatRupiah(b.laba_balance)}
+                  </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
-                  <p className="text-[10px] font-medium text-indigo-700">Kas Jasa</p>
-                  <p className="text-xs font-bold text-indigo-950 mt-0.5">{formatRupiah(b.jasa_balance)}</p>
+                <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                  <span className="text-xs font-medium text-indigo-700">Kas Jasa</span>
+                  <span className="text-sm font-bold text-indigo-950 tabular-nums whitespace-nowrap">
+                    {formatRupiah(b.jasa_balance)}
+                  </span>
                 </div>
               </div>
 
-              <div className="space-y-1 text-xs pt-2 border-t border-slate-100">
-                <div className="flex justify-between text-slate-600">
-                  <span>M01 Sparepart / M02 Laba:</span>
-                  <span className="font-medium text-slate-800">
-                    {formatRupiah(b.m01)} / {formatRupiah(b.m02)}
-                  </span>
+              <div className="space-y-1.5 text-xs pt-3 border-t border-slate-100">
+                <div className="flex items-center justify-between gap-2 text-slate-600">
+                  <span>M01 Kas Sparepart</span>
+                  <span className="font-semibold text-slate-800 tabular-nums whitespace-nowrap">{formatRupiah(b.m01)}</span>
                 </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>Jasa (M03+M04+M05):</span>
-                  <span className="font-medium text-slate-800">
+                <div className="flex items-center justify-between gap-2 text-slate-600">
+                  <span>M02 Laba Sparepart</span>
+                  <span className="font-semibold text-slate-800 tabular-nums whitespace-nowrap">{formatRupiah(b.m02)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-slate-600">
+                  <span>Jasa (M03 - M05)</span>
+                  <span className="font-semibold text-slate-800 tabular-nums whitespace-nowrap">
                     {formatRupiah(b.m03 + b.m04 + b.m05)}
                   </span>
                 </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>Masuk / Keluar Periode:</span>
-                  <span>
-                    <strong className="text-emerald-600">+{formatRupiah(b.period_in)}</strong> /{' '}
+                <div className="flex items-center justify-between gap-2 text-slate-600 pt-1 border-t border-slate-100">
+                  <span>Masuk / Keluar</span>
+                  <span className="tabular-nums whitespace-nowrap">
+                    <strong className="text-emerald-600">+{formatRupiah(b.period_in)}</strong>
+                    <span className="text-slate-300 mx-1">/</span>
                     <strong className="text-rose-600">-{formatRupiah(b.period_out)}</strong>
                   </span>
                 </div>
