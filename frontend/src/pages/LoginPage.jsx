@@ -5,13 +5,6 @@ import { Lock, User, LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { getErrorMessage } from '@/utils/request';
 
-const DEMO_ACCOUNTS = [
-  { label: 'Owner', username: 'owner', password: 'password123' },
-  { label: 'Kantor Pusat', username: 'pusat', password: 'password123' },
-  { label: 'KB Banjaran', username: 'kb_banjaran', password: 'password123' },
-  { label: 'Kasir Banjaran', username: 'kasir_banjaran', password: 'password123' },
-];
-
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -89,25 +82,6 @@ export default function LoginPage() {
             <LogIn className="w-4 h-4" />
             <span>{submitting ? 'Memproses...' : 'Masuk ke Sistem'}</span>
           </button>
-
-          <div className="pt-4 border-t border-slate-100">
-            <p className="text-xs font-medium text-slate-500 mb-2 text-center">Akun Demo (password: password123)</p>
-            <div className="grid grid-cols-2 gap-2">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.username}
-                  type="button"
-                  onClick={() => {
-                    setUsername(acc.username);
-                    setPassword(acc.password);
-                  }}
-                  className="px-2.5 py-1.5 text-xs font-medium bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 rounded-lg border border-slate-200 transition-colors"
-                >
-                  {acc.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </form>
       </div>
     </div>
