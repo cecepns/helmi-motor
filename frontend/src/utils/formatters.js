@@ -34,6 +34,20 @@ export const ROLE_LABELS = {
 
 export const getRoleLabel = (role) => ROLE_LABELS[role] || role;
 
+export const ACCOUNT_TYPE_LABELS = {
+  sparepart: 'Kas Sparepart',
+  laba: 'Kas Laba',
+  jasa: 'Kas Jasa',
+};
+
+export const getAccountTypeLabel = (type) => ACCOUNT_TYPE_LABELS[type] || type;
+
+export const ACCOUNT_TYPE_BADGES = {
+  sparepart: 'bg-blue-50 text-blue-700',
+  laba: 'bg-amber-50 text-amber-700',
+  jasa: 'bg-indigo-50 text-indigo-700',
+};
+
 export const getUploadUrl = (filename) => {
   if (!filename) return null;
   const base = import.meta.env.VITE_UPLOADS_URL || 'https://api.kingcreativestudio.my.id/helmi-motor/uploads';

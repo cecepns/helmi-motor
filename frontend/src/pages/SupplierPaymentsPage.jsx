@@ -264,7 +264,7 @@ export default function SupplierPaymentsPage() {
             Alur: Owner membuat instruksi pembayaran → Kantor Pusat mengeksekusi pembayaran dari Kas Sparepart cabang terkait.
           </p>
         </div>
-        {user?.role === 'owner' && (
+        {['owner', 'kantor_pusat'].includes(user?.role) && (
           <button
             type="button"
             onClick={() => {
@@ -280,7 +280,7 @@ export default function SupplierPaymentsPage() {
             className="h-10 px-4 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 shadow-sm shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>Buat Instruksi Owner</span>
+            <span>Buat Instruksi / Pembelian</span>
           </button>
         )}
       </div>
@@ -361,13 +361,16 @@ export default function SupplierPaymentsPage() {
       >
         <form onSubmit={handleCreateInstruction} className="space-y-4">
           <AsyncSelectField
-            label="Cabang (Sumber Kas Sparepart)"
+            label="Sumber Kas Sparepart (Cabang / Kantor Pusat)"
             required
             endpoint={API_ENDPOINTS.BRANCHES.LIST}
-            mapOption={(b) => ({ value: b.id, label: `${b.code} - ${b.name}` })}
+            mapOption={(b) => ({
+              value: b.id,
+              label: b.is_head_office ? `${b.code} - ${b.name} (Wadah Pusat)` : `${b.code} - ${b.name}`,
+            })}
             value={formBranch}
             onChange={setFormBranch}
-            placeholder="Cari & pilih cabang..."
+            placeholder="Pilih Kantor Pusat atau cabang..."
           />
           <AsyncSelectField
             label="Supplier Tujuan"

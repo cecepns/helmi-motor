@@ -55,6 +55,12 @@ export const API_ENDPOINTS = {
     VOID: (id) => `/transfers/${id}/void`,
     DELETE: (id) => `/transfers/${id}`,
   },
+  HEAD_OFFICE_TRANSFERS: {
+    LIST: '/head-office-transfers',
+    CREATE: '/head-office-transfers',
+    VOID: (id) => `/head-office-transfers/${id}/void`,
+    DELETE: (id) => `/head-office-transfers/${id}`,
+  },
   CLOSINGS: {
     LIST: '/closings',
     PREVIEW: '/closings/preview',

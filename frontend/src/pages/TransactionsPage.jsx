@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { usePaginatedData } from '@/hooks/usePaginatedData';
 import { API_ENDPOINTS } from '@/utils/endpoints';
 import { requestPost, requestDelete, requestFormData, getErrorMessage } from '@/utils/request';
-import { formatRupiah, formatDate, toApiDate, getUploadUrl } from '@/utils/formatters';
+import { formatRupiah, formatDate, toApiDate, getUploadUrl, getAccountTypeLabel, ACCOUNT_TYPE_BADGES } from '@/utils/formatters';
 import DataTable from '@/components/DataTable';
 import Modal from '@/components/Modal';
 import AsyncSelectField from '@/components/AsyncSelectField';
@@ -212,10 +212,10 @@ export default function TransactionsPage() {
           <p className="font-medium text-slate-800">{row.branch_name}</p>
           <span
             className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded mt-0.5 ${
-              row.account_type === 'sparepart' ? 'bg-blue-50 text-blue-700' : 'bg-indigo-50 text-indigo-700'
+              ACCOUNT_TYPE_BADGES[row.account_type] || 'bg-slate-100 text-slate-700'
             }`}
           >
-            {row.account_type === 'sparepart' ? 'Kas Sparepart' : 'Kas Laba & Jasa'}
+            {getAccountTypeLabel(row.account_type)}
           </span>
         </div>
       ),
@@ -445,9 +445,7 @@ export default function TransactionsPage() {
           {formCategory && (
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
               Rekening Tujuan:{' '}
-              <strong className="text-brand-700">
-                {formCategory.account_type === 'sparepart' ? 'Kas Sparepart' : 'Kas Laba & Jasa'}
-              </strong>
+              <strong className="text-brand-700">{getAccountTypeLabel(formCategory.account_type)}</strong>
               {formCategory.code === 'K01' && (
                 <p className="text-amber-700 mt-1">
                   Catatan: Pembayaran supplier (K01) dilakukan oleh Kantor Pusat atas instruksi Owner.

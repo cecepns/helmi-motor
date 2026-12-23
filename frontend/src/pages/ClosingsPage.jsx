@@ -160,7 +160,8 @@ export default function ClosingsPage() {
       render: (row) => (
         <div className="text-xs space-y-0.5">
           <p className="text-blue-700 font-medium">Sparepart: {formatRupiah(row.sparepart_balance)}</p>
-          <p className="text-indigo-700 font-medium">Laba & Jasa: {formatRupiah(row.laba_jasa_balance)}</p>
+          <p className="text-amber-700 font-medium">Laba: {formatRupiah(row.laba_balance)}</p>
+          <p className="text-indigo-700 font-medium">Jasa: {formatRupiah(row.jasa_balance)}</p>
         </div>
       ),
     },
@@ -330,8 +331,12 @@ export default function ClosingsPage() {
                 <span className="font-bold text-blue-700">{formatRupiah(preview.sparepart_balance)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">Saldo Kas Laba & Jasa:</span>
-                <span className="font-bold text-indigo-700">{formatRupiah(preview.laba_jasa_balance)}</span>
+                <span className="text-slate-600">Saldo Kas Laba:</span>
+                <span className="font-bold text-amber-700">{formatRupiah(preview.laba_balance)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Saldo Kas Jasa:</span>
+                <span className="font-bold text-indigo-700">{formatRupiah(preview.jasa_balance)}</span>
               </div>
             </div>
           )}

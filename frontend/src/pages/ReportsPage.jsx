@@ -4,7 +4,7 @@ import { startOfMonth, endOfMonth } from 'date-fns';
 import { useAuth } from '@/hooks/useAuth';
 import { usePaginatedData } from '@/hooks/usePaginatedData';
 import { API_ENDPOINTS } from '@/utils/endpoints';
-import { formatRupiah, formatDate, toApiDate } from '@/utils/formatters';
+import { formatRupiah, formatDate, toApiDate, getAccountTypeLabel } from '@/utils/formatters';
 import { exportToExcel } from '@/utils/exportExcel';
 import DataTable from '@/components/DataTable';
 import AsyncSelectField from '@/components/AsyncSelectField';
@@ -60,7 +60,7 @@ export default function ReportsPage() {
           { key: 'm02', header: 'M02 Laba Sparepart', render: (r) => formatRupiah(r.m02) },
           { key: 'm03', header: 'M03 Jasa Ringan', render: (r) => formatRupiah(r.m03) },
           { key: 'm04', header: 'M04 Jasa KPB', render: (r) => formatRupiah(r.m04) },
-          { key: 'm05', header: 'M05 Jasa Lainnya', render: (r) => formatRupiah(r.m05) },
+          { key: 'm05', header: 'M05 Jasa Reguler', render: (r) => formatRupiah(r.m05) },
           { key: 'total_in', header: 'Total Masuk', render: (r) => <span className="font-bold text-emerald-600">{formatRupiah(r.total_in)}</span> },
         ];
       case 'daily_out':
@@ -78,7 +78,7 @@ export default function ReportsPage() {
           {
             key: 'account_type',
             header: 'Jenis Rekening',
-            render: (r) => (r.account_type === 'sparepart' ? 'Kas Sparepart' : 'Kas Laba & Jasa'),
+            render: (r) => getAccountTypeLabel(r.account_type),
           },
           { key: 'initial_balance', header: 'Saldo Awal', render: (r) => formatRupiah(r.initial_balance) },
           { key: 'current_balance', header: 'Saldo Akhir', render: (r) => <span className="font-bold text-slate-900">{formatRupiah(r.current_balance)}</span> },
@@ -88,8 +88,9 @@ export default function ReportsPage() {
           { key: 'branch_name', header: 'Cabang', render: (r) => <span className="font-semibold">{r.branch_code} - {r.branch_name}</span> },
           { key: 'total_in', header: 'Penerimaan', render: (r) => <span className="text-emerald-600 font-semibold">{formatRupiah(r.total_in)}</span> },
           { key: 'total_out', header: 'Pengeluaran', render: (r) => <span className="text-rose-600 font-semibold">{formatRupiah(r.total_out)}</span> },
-          { key: 'sparepart_balance', header: 'Saldo Kas Sparepart', render: (r) => <span className="text-blue-700 font-semibold">{formatRupiah(r.sparepart_balance)}</span> },
-          { key: 'laba_jasa_balance', header: 'Saldo Kas Laba & Jasa', render: (r) => <span className="text-indigo-700 font-semibold">{formatRupiah(r.laba_jasa_balance)}</span> },
+          { key: 'sparepart_balance', header: 'Kas Sparepart', render: (r) => <span className="text-blue-700 font-semibold">{formatRupiah(r.sparepart_balance)}</span> },
+          { key: 'laba_balance', header: 'Kas Laba', render: (r) => <span className="text-amber-700 font-semibold">{formatRupiah(r.laba_balance)}</span> },
+          { key: 'jasa_balance', header: 'Kas Jasa', render: (r) => <span className="text-indigo-700 font-semibold">{formatRupiah(r.jasa_balance)}</span> },
         ];
       case 'period_recap':
         return [

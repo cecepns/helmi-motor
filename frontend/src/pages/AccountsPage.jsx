@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { usePaginatedData } from '@/hooks/usePaginatedData';
 import { API_ENDPOINTS } from '@/utils/endpoints';
 import { requestPut, getErrorMessage } from '@/utils/request';
-import { formatRupiah } from '@/utils/formatters';
+import { formatRupiah, getAccountTypeLabel, ACCOUNT_TYPE_BADGES } from '@/utils/formatters';
 import DataTable from '@/components/DataTable';
 import Modal from '@/components/Modal';
 import AsyncSelectField from '@/components/AsyncSelectField';
@@ -50,8 +50,8 @@ export default function AccountsPage() {
       key: 'account_type',
       header: 'Jenis Rekening',
       render: (r) => (
-        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${r.account_type === 'sparepart' ? 'bg-blue-50 text-blue-700' : 'bg-indigo-50 text-indigo-700'}`}>
-          {r.account_type === 'sparepart' ? 'Kas Sparepart' : 'Kas Laba & Jasa'}
+        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${ACCOUNT_TYPE_BADGES[r.account_type] || ''}`}>
+          {getAccountTypeLabel(r.account_type)}
         </span>
       ),
     },
@@ -85,7 +85,7 @@ export default function AccountsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Rekening & Saldo Awal Cabang</h1>
-          <p className="text-sm text-slate-500">Pemisahan rekening Kas Sparepart dan Kas Laba & Jasa pada setiap cabang.</p>
+          <p className="text-sm text-slate-500">Pemisahan rekening Kas Sparepart, Kas Laba, dan Kas Jasa pada setiap cabang & Kantor Pusat.</p>
         </div>
         {isGlobalRole && (
           <Link

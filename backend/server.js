@@ -141,12 +141,28 @@ async function recalculateAccountBalance(conn, accountId) {
     [accountId]
   );
 
+  const [[hoIn]] = await conn.query(
+    `SELECT COALESCE(SUM(amount), 0) AS total_in
+     FROM head_office_transfers
+     WHERE to_account_id = ? AND status = 'active'`,
+    [accountId]
+  );
+
+  const [[hoOut]] = await conn.query(
+    `SELECT COALESCE(SUM(amount), 0) AS total_out
+     FROM head_office_transfers
+     WHERE from_account_id = ? AND status = 'active'`,
+    [accountId]
+  );
+
   const balance =
     Number(acc.initial_balance) +
     Number(trxAgg.total_in) -
     Number(trxAgg.total_out) +
     Number(trfIn.total_in) -
-    Number(trfOut.total_out);
+    Number(trfOut.total_out) +
+    Number(hoIn.total_in) -
+    Number(hoOut.total_out);
 
   await conn.query('UPDATE accounts SET current_balance = ? WHERE id = ?', [balance, accountId]);
   return balance;
@@ -362,18 +378,23 @@ app.get('/api/branches', authenticate, async (req, res) => {
       params.push(Number(req.query.is_active));
     }
 
+    if (req.query.exclude_head_office === '1') {
+      conditions.push('b.is_head_office = 0');
+    }
+
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM branches b ${whereClause}`, params);
 
     const [rows] = await pool.query(
       `SELECT b.*,
               MAX(CASE WHEN a.account_type = 'sparepart' THEN a.current_balance ELSE 0 END) AS sparepart_balance,
-              MAX(CASE WHEN a.account_type = 'laba_jasa' THEN a.current_balance ELSE 0 END) AS laba_jasa_balance
+              MAX(CASE WHEN a.account_type = 'laba' THEN a.current_balance ELSE 0 END) AS laba_balance,
+              MAX(CASE WHEN a.account_type = 'jasa' THEN a.current_balance ELSE 0 END) AS jasa_balance
        FROM branches b
        LEFT JOIN accounts a ON a.branch_id = b.id
        ${whereClause}
        GROUP BY b.id
-       ORDER BY b.id ASC
+       ORDER BY b.is_head_office ASC, b.id ASC
        LIMIT ? OFFSET ?`,
       [...params, limit, offset]
     );
@@ -402,8 +423,9 @@ app.post('/api/branches', authenticate, authorize('owner'), async (req, res) => 
     await conn.query(
       `INSERT INTO accounts (branch_id, account_type, name, initial_balance, current_balance) VALUES
        (?, 'sparepart', ?, 0, 0),
-       (?, 'laba_jasa', ?, 0, 0)`,
-      [branchId, `Kas Sparepart - ${name.trim()}`, branchId, `Kas Laba & Jasa - ${name.trim()}`]
+       (?, 'laba', ?, 0, 0),
+       (?, 'jasa', ?, 0, 0)`,
+      [branchId, `Kas Sparepart - ${name.trim()}`, branchId, `Kas Laba - ${name.trim()}`, branchId, `Kas Jasa - ${name.trim()}`]
     );
 
     await logAudit(conn, {
@@ -818,19 +840,32 @@ app.get('/api/dashboard/summary', authenticate, async (req, res) => {
     const startDate = req.query.start_date || new Date().toISOString().slice(0, 10);
     const endDate = req.query.end_date || new Date().toISOString().slice(0, 10);
 
-    const branchFilter = branchId ? 'WHERE b.id = ?' : 'WHERE b.is_active = 1';
+    const branchFilter = branchId ? 'WHERE b.id = ?' : 'WHERE b.is_active = 1 AND b.is_head_office = 0';
     const branchParams = branchId ? [branchId] : [];
 
     const [branches] = await pool.query(
-      `SELECT b.id, b.code, b.name,
+      `SELECT b.id, b.code, b.name, b.is_head_office,
               COALESCE(MAX(CASE WHEN a.account_type = 'sparepart' THEN a.current_balance END), 0) AS sparepart_balance,
-              COALESCE(MAX(CASE WHEN a.account_type = 'laba_jasa' THEN a.current_balance END), 0) AS laba_jasa_balance
+              COALESCE(MAX(CASE WHEN a.account_type = 'laba' THEN a.current_balance END), 0) AS laba_balance,
+              COALESCE(MAX(CASE WHEN a.account_type = 'jasa' THEN a.current_balance END), 0) AS jasa_balance
        FROM branches b
        LEFT JOIN accounts a ON a.branch_id = b.id
        ${branchFilter}
        GROUP BY b.id
        ORDER BY b.id ASC`,
       branchParams
+    );
+
+    const [[headOfficeRow]] = await pool.query(
+      `SELECT b.id, b.code, b.name,
+              COALESCE(MAX(CASE WHEN a.account_type = 'sparepart' THEN a.current_balance END), 0) AS sparepart_balance,
+              COALESCE(MAX(CASE WHEN a.account_type = 'laba' THEN a.current_balance END), 0) AS laba_balance,
+              COALESCE(MAX(CASE WHEN a.account_type = 'jasa' THEN a.current_balance END), 0) AS jasa_balance
+       FROM branches b
+       LEFT JOIN accounts a ON a.branch_id = b.id
+       WHERE b.is_head_office = 1
+       GROUP BY b.id
+       LIMIT 1`
     );
 
     const trxBranchCond = branchId ? 'AND t.branch_id = ?' : '';
@@ -840,10 +875,13 @@ app.get('/api/dashboard/summary', authenticate, async (req, res) => {
       `SELECT t.branch_id,
               COALESCE(SUM(CASE WHEN t.type = 'in' THEN t.amount ELSE 0 END), 0) AS total_in,
               COALESCE(SUM(CASE WHEN t.type = 'out' THEN t.amount ELSE 0 END), 0) AS total_out,
-              COALESCE(SUM(CASE WHEN c.code = 'M01' THEN t.amount ELSE 0 END), 0) AS m01_kas_sparepart,
-              COALESCE(SUM(CASE WHEN c.code IN ('M02','M03','M04','M05') THEN t.amount ELSE 0 END), 0) AS total_laba_jasa_in,
-              COALESCE(SUM(CASE WHEN c.code = 'K01' THEN t.amount ELSE 0 END), 0) AS k01_bayar_sparepart,
-              COALESCE(SUM(CASE WHEN c.code = 'K02' THEN t.amount ELSE 0 END), 0) AS k02_operasional
+              COALESCE(SUM(CASE WHEN c.code = 'M01' THEN t.amount ELSE 0 END), 0) AS m01,
+              COALESCE(SUM(CASE WHEN c.code = 'M02' THEN t.amount ELSE 0 END), 0) AS m02,
+              COALESCE(SUM(CASE WHEN c.code = 'M03' THEN t.amount ELSE 0 END), 0) AS m03,
+              COALESCE(SUM(CASE WHEN c.code = 'M04' THEN t.amount ELSE 0 END), 0) AS m04,
+              COALESCE(SUM(CASE WHEN c.code = 'M05' THEN t.amount ELSE 0 END), 0) AS m05,
+              COALESCE(SUM(CASE WHEN c.code = 'K01' THEN t.amount ELSE 0 END), 0) AS k01,
+              COALESCE(SUM(CASE WHEN c.code = 'K02' THEN t.amount ELSE 0 END), 0) AS k02
        FROM transactions t
        JOIN categories c ON c.id = t.category_id
        WHERE t.status IN ('active', 'void_requested')
@@ -853,32 +891,61 @@ app.get('/api/dashboard/summary', authenticate, async (req, res) => {
       trxParams
     );
 
+    const [categoryBreakdown] = await pool.query(
+      `SELECT c.id, c.code, c.name, c.type, c.account_type,
+              COALESCE(SUM(t.amount), 0) AS total_amount,
+              COUNT(t.id) AS trx_count
+       FROM categories c
+       LEFT JOIN transactions t ON t.category_id = c.id
+         AND t.status IN ('active', 'void_requested')
+         AND t.trx_date BETWEEN ? AND ?
+         ${trxBranchCond}
+       WHERE c.is_active = 1
+       GROUP BY c.id, c.code, c.name, c.type, c.account_type
+       ORDER BY c.code ASC`,
+      trxParams
+    );
+
     const trxMap = new Map(trxPerBranch.map((r) => [r.branch_id, r]));
 
     const branchSummaries = branches.map((b) => {
       const agg = trxMap.get(b.id) || {};
       return {
         ...b,
-        total_balance: Number(b.sparepart_balance) + Number(b.laba_jasa_balance),
+        total_balance: Number(b.sparepart_balance) + Number(b.laba_balance) + Number(b.jasa_balance),
         period_in: Number(agg.total_in || 0),
         period_out: Number(agg.total_out || 0),
-        m01_kas_sparepart: Number(agg.m01_kas_sparepart || 0),
-        total_laba_jasa_in: Number(agg.total_laba_jasa_in || 0),
-        k01_bayar_sparepart: Number(agg.k01_bayar_sparepart || 0),
-        k02_operasional: Number(agg.k02_operasional || 0),
+        m01: Number(agg.m01 || 0),
+        m02: Number(agg.m02 || 0),
+        m03: Number(agg.m03 || 0),
+        m04: Number(agg.m04 || 0),
+        m05: Number(agg.m05 || 0),
+        k01: Number(agg.k01 || 0),
+        k02: Number(agg.k02 || 0),
       };
     });
 
     const totals = branchSummaries.reduce(
       (acc, item) => ({
         sparepart_balance: acc.sparepart_balance + Number(item.sparepart_balance),
-        laba_jasa_balance: acc.laba_jasa_balance + Number(item.laba_jasa_balance),
+        laba_balance: acc.laba_balance + Number(item.laba_balance),
+        jasa_balance: acc.jasa_balance + Number(item.jasa_balance),
         total_balance: acc.total_balance + Number(item.total_balance),
         period_in: acc.period_in + Number(item.period_in),
         period_out: acc.period_out + Number(item.period_out),
       }),
-      { sparepart_balance: 0, laba_jasa_balance: 0, total_balance: 0, period_in: 0, period_out: 0 }
+      { sparepart_balance: 0, laba_balance: 0, jasa_balance: 0, total_balance: 0, period_in: 0, period_out: 0 }
     );
+
+    const headOffice = headOfficeRow
+      ? {
+          ...headOfficeRow,
+          total_balance:
+            Number(headOfficeRow.sparepart_balance) +
+            Number(headOfficeRow.laba_balance) +
+            Number(headOfficeRow.jasa_balance),
+        }
+      : { sparepart_balance: 0, laba_balance: 0, jasa_balance: 0, total_balance: 0 };
 
     const spiCond = branchId ? 'AND branch_id = ?' : '';
     const spiParams = branchId ? [branchId] : [];
@@ -901,7 +968,9 @@ app.get('/api/dashboard/summary', authenticate, async (req, res) => {
       success: true,
       data: {
         totals,
+        headOffice,
         branches: branchSummaries,
+        categories: categoryBreakdown,
         alerts: {
           pending_instructions,
           pending_closings,
@@ -1338,7 +1407,7 @@ app.get('/api/supplier-payments', authenticate, async (req, res) => {
   }
 });
 
-app.post('/api/supplier-payments', authenticate, authorize('owner'), async (req, res) => {
+app.post('/api/supplier-payments', authenticate, authorize('owner', 'kantor_pusat'), async (req, res) => {
   try {
     const { branch_id, supplier_id, amount, invoice_no, instruction_date, due_date, notes } = req.body;
     const numAmount = Number(amount);
@@ -1711,6 +1780,206 @@ app.delete('/api/transfers/:id', authenticate, authorize('owner', 'kepala_bengke
 });
 
 // ============================================================================
+// HEAD OFFICE TRANSFERS ROUTES (Setoran / Pemindahan Kas Cabang ke Kantor Pusat)
+// ============================================================================
+app.get('/api/head-office-transfers', authenticate, async (req, res) => {
+  try {
+    const { page, limit, offset, search } = parsePagination(req.query);
+    const branchId = resolveBranchId(req.user, req.query.branch_id);
+    const conditions = [];
+    const params = [];
+
+    if (branchId) {
+      conditions.push('hot.branch_id = ?');
+      params.push(branchId);
+    }
+    if (req.query.account_type) {
+      conditions.push('hot.account_type = ?');
+      params.push(req.query.account_type);
+    }
+    if (req.query.start_date) {
+      conditions.push('hot.transfer_date >= ?');
+      params.push(req.query.start_date);
+    }
+    if (req.query.end_date) {
+      conditions.push('hot.transfer_date <= ?');
+      params.push(req.query.end_date);
+    }
+    if (search) {
+      conditions.push('(hot.transfer_no LIKE ? OR hot.notes LIKE ? OR b.name LIKE ? OR u.name LIKE ?)');
+      const q = `%${search}%`;
+      params.push(q, q, q, q);
+    }
+
+    const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const [[{ total }]] = await pool.query(
+      `SELECT COUNT(*) AS total FROM head_office_transfers hot JOIN branches b ON b.id = hot.branch_id JOIN users u ON u.id = hot.user_id ${whereClause}`,
+      params
+    );
+
+    const [rows] = await pool.query(
+      `SELECT hot.*,
+              b.code AS branch_code, b.name AS branch_name,
+              af.name AS from_account_name,
+              at.name AS to_account_name,
+              u.name AS user_name
+       FROM head_office_transfers hot
+       JOIN branches b ON b.id = hot.branch_id
+       JOIN accounts af ON af.id = hot.from_account_id
+       JOIN accounts at ON at.id = hot.to_account_id
+       JOIN users u ON u.id = hot.user_id
+       ${whereClause}
+       ORDER BY hot.transfer_date DESC, hot.id DESC
+       LIMIT ? OFFSET ?`,
+      [...params, limit, offset]
+    );
+
+    res.json({ success: true, data: rows, pagination: buildPagination(page, limit, total) });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Gagal memuat setoran ke Kantor Pusat', error: err.message });
+  }
+});
+
+app.post('/api/head-office-transfers', authenticate, upload.single('proof_file'), async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const branchId = resolveBranchId(req.user, req.body.branch_id);
+    const accountType = req.body.account_type;
+    const amount = Number(req.body.amount);
+    const transferDate = req.body.transfer_date;
+    const notes = req.body.notes ? req.body.notes.trim() : null;
+
+    if (!branchId || !['sparepart', 'laba', 'jasa'].includes(accountType) || Number.isNaN(amount) || amount <= 0 || !transferDate) {
+      return res.status(400).json({
+        success: false,
+        message: 'Cabang, kategori kas (Sparepart/Laba/Jasa), tanggal, dan nominal (> 0) wajib diisi',
+      });
+    }
+
+    await conn.beginTransaction();
+    const [[branch]] = await conn.query('SELECT id, code, name, is_head_office FROM branches WHERE id = ?', [branchId]);
+    if (!branch || branch.is_head_office) {
+      await conn.rollback();
+      return res.status(400).json({ success: false, message: 'Pilih cabang pengirim yang valid (bukan Kantor Pusat)' });
+    }
+
+    const [[hoBranch]] = await conn.query('SELECT id, code, name FROM branches WHERE is_head_office = 1 LIMIT 1');
+    if (!hoBranch) {
+      await conn.rollback();
+      return res.status(500).json({ success: false, message: 'Wadah Kantor Pusat belum dikonfigurasi di database' });
+    }
+
+    const [[fromAcc]] = await conn.query('SELECT * FROM accounts WHERE branch_id = ? AND account_type = ?', [branchId, accountType]);
+    const [[toAcc]] = await conn.query('SELECT * FROM accounts WHERE branch_id = ? AND account_type = ?', [hoBranch.id, accountType]);
+
+    if (!fromAcc || !toAcc) {
+      await conn.rollback();
+      return res.status(404).json({ success: false, message: 'Rekening asal cabang atau tujuan Kantor Pusat tidak ditemukan' });
+    }
+
+    const transferNo = generateDocNo('SETOR', branch.code);
+    const proofFile = req.file ? req.file.filename : null;
+
+    const [result] = await conn.query(
+      `INSERT INTO head_office_transfers
+       (transfer_no, branch_id, account_type, from_account_id, to_account_id, amount, transfer_date, notes, user_id, proof_file, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
+      [transferNo, branchId, accountType, fromAcc.id, toAcc.id, amount, transferDate, notes, req.user.id, proofFile]
+    );
+
+    await recalculateAccountBalance(conn, fromAcc.id);
+    await recalculateAccountBalance(conn, toAcc.id);
+
+    await logAudit(conn, {
+      userId: req.user.id,
+      branchId,
+      action: 'CREATE_HO_TRANSFER',
+      entityType: 'head_office_transfers',
+      entityId: result.insertId,
+      description: `Setoran ${transferNo} dari ${fromAcc.name} ke ${toAcc.name} sebesar ${amount}`,
+      ip: req.ip,
+    });
+
+    await conn.commit();
+    res.status(201).json({ success: true, message: 'Pemindahan kas ke Kantor Pusat berhasil dicatat', data: { id: result.insertId, transfer_no: transferNo } });
+  } catch (err) {
+    await conn.rollback();
+    res.status(500).json({ success: false, message: 'Gagal mencatat pemindahan ke Kantor Pusat', error: err.message });
+  } finally {
+    conn.release();
+  }
+});
+
+app.post('/api/head-office-transfers/:id/void', authenticate, authorize('owner', 'kepala_bengkel', 'kantor_pusat'), async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { id } = req.params;
+    await conn.beginTransaction();
+    const [[trf]] = await conn.query('SELECT * FROM head_office_transfers WHERE id = ?', [id]);
+    if (!trf) {
+      await conn.rollback();
+      return res.status(404).json({ success: false, message: 'Data setoran tidak ditemukan' });
+    }
+    if (req.user.branch_id && trf.branch_id !== req.user.branch_id) {
+      await conn.rollback();
+      return res.status(403).json({ success: false, message: 'Akses ditolak' });
+    }
+
+    await conn.query("UPDATE head_office_transfers SET status = 'voided' WHERE id = ?", [id]);
+    await recalculateAccountBalance(conn, trf.from_account_id);
+    await recalculateAccountBalance(conn, trf.to_account_id);
+
+    await conn.commit();
+    res.json({ success: true, message: 'Setoran ke Kantor Pusat berhasil di-void' });
+  } catch (err) {
+    await conn.rollback();
+    res.status(500).json({ success: false, message: 'Gagal membatalkan setoran', error: err.message });
+  } finally {
+    conn.release();
+  }
+});
+
+app.delete('/api/head-office-transfers/:id', authenticate, authorize('owner', 'kepala_bengkel', 'kantor_pusat', 'admin_kasir'), async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { id } = req.params;
+    await conn.beginTransaction();
+    const [[trf]] = await conn.query('SELECT * FROM head_office_transfers WHERE id = ?', [id]);
+    if (!trf) {
+      await conn.rollback();
+      return res.status(404).json({ success: false, message: 'Data setoran tidak ditemukan' });
+    }
+    if (req.user.branch_id && trf.branch_id !== req.user.branch_id) {
+      await conn.rollback();
+      return res.status(403).json({ success: false, message: 'Akses ditolak' });
+    }
+
+    await conn.query('DELETE FROM head_office_transfers WHERE id = ?', [id]);
+    await recalculateAccountBalance(conn, trf.from_account_id);
+    await recalculateAccountBalance(conn, trf.to_account_id);
+
+    await logAudit(conn, {
+      userId: req.user.id,
+      branchId: trf.branch_id,
+      action: 'DELETE_HO_TRANSFER',
+      entityType: 'head_office_transfers',
+      entityId: id,
+      description: `Menghapus setoran ${trf.transfer_no} sebesar ${trf.amount}`,
+      oldValues: trf,
+      ip: req.ip,
+    });
+
+    await conn.commit();
+    res.json({ success: true, message: 'Data setoran ke Kantor Pusat berhasil dihapus' });
+  } catch (err) {
+    await conn.rollback();
+    res.status(500).json({ success: false, message: 'Gagal menghapus setoran', error: err.message });
+  } finally {
+    conn.release();
+  }
+});
+
+// ============================================================================
 // DAILY CLOSINGS ROUTES
 // ============================================================================
 app.get('/api/closings', authenticate, async (req, res) => {
@@ -1793,7 +2062,8 @@ app.get('/api/closings/preview', authenticate, async (req, res) => {
 
     const [accounts] = await pool.query('SELECT account_type, current_balance FROM accounts WHERE branch_id = ?', [branchId]);
     const sparepartBalance = accounts.find((a) => a.account_type === 'sparepart')?.current_balance || 0;
-    const labaJasaBalance = accounts.find((a) => a.account_type === 'laba_jasa')?.current_balance || 0;
+    const labaBalance = accounts.find((a) => a.account_type === 'laba')?.current_balance || 0;
+    const jasaBalance = accounts.find((a) => a.account_type === 'jasa')?.current_balance || 0;
 
     res.json({
       success: true,
@@ -1804,7 +2074,8 @@ app.get('/api/closings/preview', authenticate, async (req, res) => {
         total_out: Number(trxAgg.total_out),
         trx_count: Number(trxAgg.trx_count),
         sparepart_balance: Number(sparepartBalance),
-        laba_jasa_balance: Number(labaJasaBalance),
+        laba_balance: Number(labaBalance),
+        jasa_balance: Number(jasaBalance),
       },
     });
   } catch (err) {
@@ -1834,7 +2105,8 @@ app.post('/api/closings', authenticate, async (req, res) => {
 
     const [accounts] = await pool.query('SELECT account_type, current_balance FROM accounts WHERE branch_id = ?', [branchId]);
     const sparepartBalance = accounts.find((a) => a.account_type === 'sparepart')?.current_balance || 0;
-    const labaJasaBalance = accounts.find((a) => a.account_type === 'laba_jasa')?.current_balance || 0;
+    const labaBalance = accounts.find((a) => a.account_type === 'laba')?.current_balance || 0;
+    const jasaBalance = accounts.find((a) => a.account_type === 'jasa')?.current_balance || 0;
 
     const [[existing]] = await pool.query(
       'SELECT * FROM daily_closings WHERE branch_id = ? AND closing_date = ?',
@@ -1848,19 +2120,19 @@ app.post('/api/closings', authenticate, async (req, res) => {
     if (existing) {
       await pool.query(
         `UPDATE daily_closings
-         SET total_in = ?, total_out = ?, sparepart_balance = ?, laba_jasa_balance = ?, trx_count = ?,
+         SET total_in = ?, total_out = ?, sparepart_balance = ?, laba_balance = ?, jasa_balance = ?, trx_count = ?,
              notes = ?, status = 'pending', submitted_by = ?, submitted_at = NOW(), reviewed_by = NULL, reviewed_at = NULL, review_notes = NULL
          WHERE id = ?`,
-        [trxAgg.total_in, trxAgg.total_out, sparepartBalance, labaJasaBalance, trxAgg.trx_count, notes, req.user.id, existing.id]
+        [trxAgg.total_in, trxAgg.total_out, sparepartBalance, labaBalance, jasaBalance, trxAgg.trx_count, notes, req.user.id, existing.id]
       );
       return res.json({ success: true, message: 'Pengajuan closing harian diperbarui' });
     }
 
     const [result] = await pool.query(
       `INSERT INTO daily_closings
-       (branch_id, closing_date, total_in, total_out, sparepart_balance, laba_jasa_balance, trx_count, notes, status, submitted_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
-      [branchId, closingDate, trxAgg.total_in, trxAgg.total_out, sparepartBalance, labaJasaBalance, trxAgg.trx_count, notes, req.user.id]
+       (branch_id, closing_date, total_in, total_out, sparepart_balance, laba_balance, jasa_balance, trx_count, notes, status, submitted_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+      [branchId, closingDate, trxAgg.total_in, trxAgg.total_out, sparepartBalance, labaBalance, jasaBalance, trxAgg.trx_count, notes, req.user.id]
     );
 
     await logAudit(pool, {
@@ -2115,9 +2387,10 @@ app.get('/api/reports/branch-recap', authenticate, async (req, res) => {
     const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM branches b ${whereClause}`, countParams);
 
     const [rows] = await pool.query(
-      `SELECT b.id AS branch_id, b.code AS branch_code, b.name AS branch_name,
+      `SELECT b.id AS branch_id, b.code AS branch_code, b.name AS branch_name, b.is_head_office,
               COALESCE(MAX(CASE WHEN a.account_type = 'sparepart' THEN a.current_balance END), 0) AS sparepart_balance,
-              COALESCE(MAX(CASE WHEN a.account_type = 'laba_jasa' THEN a.current_balance END), 0) AS laba_jasa_balance,
+              COALESCE(MAX(CASE WHEN a.account_type = 'laba' THEN a.current_balance END), 0) AS laba_balance,
+              COALESCE(MAX(CASE WHEN a.account_type = 'jasa' THEN a.current_balance END), 0) AS jasa_balance,
               COALESCE(trx.total_in, 0) AS total_in,
               COALESCE(trx.total_out, 0) AS total_out,
               COALESCE(trx.net_cashflow, 0) AS net_cashflow,

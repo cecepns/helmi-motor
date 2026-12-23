@@ -96,9 +96,14 @@ export default function BranchesPage() {
       render: (r) => <span className="font-semibold text-blue-700">{formatRupiah(r.sparepart_balance)}</span>,
     },
     {
-      key: 'laba_jasa_balance',
-      header: 'Kas Laba & Jasa',
-      render: (r) => <span className="font-semibold text-indigo-700">{formatRupiah(r.laba_jasa_balance)}</span>,
+      key: 'laba_balance',
+      header: 'Kas Laba',
+      render: (r) => <span className="font-semibold text-amber-700">{formatRupiah(r.laba_balance)}</span>,
+    },
+    {
+      key: 'jasa_balance',
+      header: 'Kas Jasa',
+      render: (r) => <span className="font-semibold text-indigo-700">{formatRupiah(r.jasa_balance)}</span>,
     },
     {
       key: 'is_active',
@@ -144,7 +149,7 @@ export default function BranchesPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Manajemen Cabang Bengkel</h1>
           <p className="text-sm text-slate-500">
-            Kelola data cabang. Setiap cabang baru otomatis memiliki rekening Kas Sparepart dan Kas Laba & Jasa.
+            Kelola data cabang. Setiap cabang baru otomatis memiliki 3 rekening terpisah: Kas Sparepart, Kas Laba, dan Kas Jasa.
           </p>
         </div>
         {user?.role === 'owner' && (
@@ -177,7 +182,7 @@ export default function BranchesPage() {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? `Edit Cabang ${editing.name}` : 'Tambah Cabang Baru'}
-        subtitle={!editing ? 'Otomatis membuat rekening Kas Sparepart & Kas Laba & Jasa.' : undefined}
+        subtitle={!editing ? 'Otomatis membuat rekening Kas Sparepart, Kas Laba & Kas Jasa.' : undefined}
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
